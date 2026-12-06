@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Background Picture Cropper
+Comment=Crop pictures to the wallpaper aspect ratio for a GNOME slideshow
+Exec=@EXEC@
+Icon=image-x-generic
+Terminal=false
+StartupNotify=true
+Categories=GTK;Graphics;
+Keywords=wallpaper;background;slideshow;pictures;crop;aspect;
