@@ -11,8 +11,8 @@ def quote_exec_argument(value: str) -> str:
     if any(ord(char) < 32 or ord(char) == 127 for char in value):
         raise ValueError("Launcher paths cannot contain control characters")
     value = value.replace("%", "%%")
-    for character in ('\\', '"', '`', '$'):
-        value = value.replace(character, '\\' + character)
+    for character in ("\\", '"', "`", "$"):
+        value = value.replace(character, "\\" + character)
     value = value.replace("\\", "\\\\")
     return f'"{value}"'
 
@@ -23,8 +23,18 @@ def install_desktop(root: Path, uv: Path, data_home: Path) -> Path:
     if "=" in str(uv) or "%" in str(uv):
         raise ValueError("The uv executable path cannot contain '=' or '%'")
     template = (root / "data" / f"{DESKTOP_NAME}.in").read_text(encoding="utf-8")
-    args = [str(uv), "run", "--locked", "--no-sync", "--project", str(root), "gnomebackground-aspect"]
-    content = template.replace("@EXEC@", " ".join(quote_exec_argument(arg) for arg in args))
+    args = [
+        str(uv),
+        "run",
+        "--locked",
+        "--no-sync",
+        "--project",
+        str(root),
+        "gnomebackground-aspect",
+    ]
+    content = template.replace(
+        "@EXEC@", " ".join(quote_exec_argument(arg) for arg in args)
+    )
     applications = data_home / "applications"
     applications.mkdir(parents=True, exist_ok=True)
     destination = applications / DESKTOP_NAME

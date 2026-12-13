@@ -17,7 +17,13 @@ from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Graphene, Gsk, Gtk
 
 from gnomebackground_aspect import geometry
 from gnomebackground_aspect.geometry import Rect, View
-from gnomebackground_aspect.images import load_full, numbered, save_crop, target_name, writable_types
+from gnomebackground_aspect.images import (
+    load_full,
+    numbered,
+    save_crop,
+    target_name,
+    writable_types,
+)
 
 LOG = logging.getLogger(__name__)
 
@@ -25,14 +31,30 @@ HANDLE = 7  # half-size of a handle square, in widget pixels
 MARGIN = 12
 MIN_CROP_WIDTH = 64
 DISPLAY_LIMIT = 4096  # longest side of the on-screen copy of very large pictures
-CURSORS = {"nw": "nwse-resize", "se": "nwse-resize", "ne": "nesw-resize", "sw": "nesw-resize",
-           "n": "ns-resize", "s": "ns-resize", "e": "ew-resize", "w": "ew-resize", "inside": "move"}
+CURSORS = {
+    "nw": "nwse-resize",
+    "se": "nwse-resize",
+    "ne": "nesw-resize",
+    "sw": "nesw-resize",
+    "n": "ns-resize",
+    "s": "ns-resize",
+    "e": "ew-resize",
+    "w": "ew-resize",
+    "inside": "move",
+}
 
 
 def texture_for(pixbuf: GdkPixbuf.Pixbuf) -> Gdk.Texture:
-    fmt = Gdk.MemoryFormat.R8G8B8A8 if pixbuf.get_has_alpha() else Gdk.MemoryFormat.R8G8B8
-    return Gdk.MemoryTexture.new(pixbuf.get_width(), pixbuf.get_height(), fmt,
-                                 pixbuf.read_pixel_bytes(), pixbuf.get_rowstride())
+    fmt = (
+        Gdk.MemoryFormat.R8G8B8A8 if pixbuf.get_has_alpha() else Gdk.MemoryFormat.R8G8B8
+    )
+    return Gdk.MemoryTexture.new(
+        pixbuf.get_width(),
+        pixbuf.get_height(),
+        fmt,
+        pixbuf.read_pixel_bytes(),
+        pixbuf.get_rowstride(),
+    )
 
 
 class CropArea(Gtk.Widget):
@@ -56,7 +78,9 @@ class CropArea(Gtk.Widget):
         motion = Gtk.EventControllerMotion()
         motion.connect("motion", self._motion)
         self.add_controller(motion)
-        scroll = Gtk.EventControllerScroll(flags=Gtk.EventControllerScrollFlags.VERTICAL)
+        scroll = Gtk.EventControllerScroll(
+            flags=Gtk.EventControllerScrollFlags.VERTICAL
+        )
         scroll.connect("scroll", self._scroll)
         self.add_controller(scroll)
         keys = Gtk.EventControllerKey()
@@ -83,8 +107,12 @@ class CropArea(Gtk.Widget):
     def _view(self) -> View:
         return View.fit(*self.size, self.get_width(), self.get_height(), MARGIN)
 
-    def do_measure(self, orientation: Gtk.Orientation, for_size: int) -> tuple[int, int, int, int]:
-        minimum, natural = (200, 800) if orientation == Gtk.Orientation.HORIZONTAL else (150, 600)
+    def do_measure(
+        self, orientation: Gtk.Orientation, for_size: int
+    ) -> tuple[int, int, int, int]:
+        minimum, natural = (
+            (200, 800) if orientation == Gtk.Orientation.HORIZONTAL else (150, 600)
+        )
         return minimum, natural, -1, -1
 
     def do_snapshot(self, snapshot: Gtk.Snapshot) -> None:
@@ -93,9 +121,14 @@ class CropArea(Gtk.Widget):
         view = self._view()
         ix, iy = view.to_widget(0, 0)
         iw, ih = self.size[0] * view.scale, self.size[1] * view.scale
-        snapshot.append_scaled_texture(self.texture, Gsk.ScalingFilter.TRILINEAR,
-                                       Graphene.Rect().init(ix, iy, iw, ih))
-        cr = snapshot.append_cairo(Graphene.Rect().init(0, 0, self.get_width(), self.get_height()))
+        snapshot.append_scaled_texture(
+            self.texture,
+            Gsk.ScalingFilter.TRILINEAR,
+            Graphene.Rect().init(ix, iy, iw, ih),
+        )
+        cr = snapshot.append_cairo(
+            Graphene.Rect().init(0, 0, self.get_width(), self.get_height())
+        )
         x, y = view.to_widget(self.rect.x, self.rect.y)
         w, h = self.rect.w * view.scale, self.rect.h * view.scale
 
@@ -135,7 +168,9 @@ class CropArea(Gtk.Widget):
         if self.rect is None:
             return None
         view = self._view()
-        return geometry.hit_test(self.rect, *view.to_image(x, y), (HANDLE + 2) / view.scale)
+        return geometry.hit_test(
+            self.rect, *view.to_image(x, y), (HANDLE + 2) / view.scale
+        )
 
     def _motion(self, _controller, x: float, y: float) -> None:
         if self.mode is None:
@@ -156,24 +191,42 @@ class CropArea(Gtk.Widget):
         if self.mode == "inside":
             self._set_rect(geometry.move(self.start, dx, dy, *self.size))
         else:
-            self._set_rect(geometry.resize(self.start, self.mode, dx, dy, *self.size,
-                                           self.ratio, self._min_width()))
+            self._set_rect(
+                geometry.resize(
+                    self.start,
+                    self.mode,
+                    dx,
+                    dy,
+                    *self.size,
+                    self.ratio,
+                    self._min_width(),
+                )
+            )
 
     def _scale(self, factor: float) -> None:
         if self.rect is not None:
-            self._set_rect(geometry.scale_about_centre(self.rect, factor, *self.size,
-                                                       self.ratio, self._min_width()))
+            self._set_rect(
+                geometry.scale_about_centre(
+                    self.rect, factor, *self.size, self.ratio, self._min_width()
+                )
+            )
 
     def _scroll(self, _controller, _dx: float, dy: float) -> bool:
         self._scale(math.pow(1.05, -dy))
         return True
 
-    def _key(self, _controller, keyval: int, _code: int, state: Gdk.ModifierType) -> bool:
+    def _key(
+        self, _controller, keyval: int, _code: int, state: Gdk.ModifierType
+    ) -> bool:
         if self.rect is None:
             return False
         step = 10 if state & Gdk.ModifierType.SHIFT_MASK else 1
-        moves = {Gdk.KEY_Left: (-step, 0), Gdk.KEY_Right: (step, 0),
-                 Gdk.KEY_Up: (0, -step), Gdk.KEY_Down: (0, step)}
+        moves = {
+            Gdk.KEY_Left: (-step, 0),
+            Gdk.KEY_Right: (step, 0),
+            Gdk.KEY_Up: (0, -step),
+            Gdk.KEY_Down: (0, step),
+        }
         if keyval in moves:
             self._set_rect(geometry.move(self.rect, *moves[keyval], *self.size))
         elif keyval in (Gdk.KEY_plus, Gdk.KEY_equal, Gdk.KEY_KP_Add):
@@ -186,10 +239,20 @@ class CropArea(Gtk.Widget):
 
 
 class EditorWindow(Gtk.Window):
-    def __init__(self, parent: Gtk.Window, path: Path, ratio: Fraction,
-                 destination: Callable[[], Path],
-                 saved: Callable[[Path, Path, bool], None]):
-        super().__init__(transient_for=parent, title=path.name, default_width=1000, default_height=750)
+    def __init__(
+        self,
+        parent: Gtk.Window,
+        path: Path,
+        ratio: Fraction,
+        destination: Callable[[], Path],
+        saved: Callable[[Path, Path, bool], None],
+    ):
+        super().__init__(
+            transient_for=parent,
+            title=path.name,
+            default_width=1000,
+            default_height=750,
+        )
         self.path = path
         self.ratio = ratio
         self.destination = destination
@@ -204,7 +267,9 @@ class EditorWindow(Gtk.Window):
         self.area = CropArea(ratio, self._update_info)
         box.append(self.area)
 
-        bar = Gtk.Box(spacing=8, margin_top=8, margin_bottom=8, margin_start=12, margin_end=12)
+        bar = Gtk.Box(
+            spacing=8, margin_top=8, margin_bottom=8, margin_start=12, margin_end=12
+        )
         self.info = Gtk.Label(xalign=0, label="Loading…")
         self.warning = Gtk.Label(xalign=0, hexpand=True, css_classes=["warning"])
         self.trash = Gtk.CheckButton(label="Move original to trash after saving")
@@ -215,16 +280,24 @@ class EditorWindow(Gtk.Window):
         for widget in (self.info, self.warning, self.trash, self.reset, self.save):
             bar.append(widget)
         box.append(bar)
-        self.status = Gtk.Label(xalign=0, wrap=True, margin_start=12, margin_end=12, margin_bottom=8)
+        self.status = Gtk.Label(
+            xalign=0, wrap=True, margin_start=12, margin_end=12, margin_bottom=8
+        )
         box.append(self.status)
 
         shortcuts = Gtk.ShortcutController(scope=Gtk.ShortcutScope.MANAGED)
-        shortcuts.add_shortcut(Gtk.Shortcut.new(
-            Gtk.ShortcutTrigger.parse_string("<Control>s"),
-            Gtk.CallbackAction.new(lambda *_: self._save() or True)))
-        shortcuts.add_shortcut(Gtk.Shortcut.new(
-            Gtk.ShortcutTrigger.parse_string("Escape"),
-            Gtk.CallbackAction.new(lambda *_: self.close() or True)))
+        shortcuts.add_shortcut(
+            Gtk.Shortcut.new(
+                Gtk.ShortcutTrigger.parse_string("<Control>s"),
+                Gtk.CallbackAction.new(lambda *_: self._save() or True),
+            )
+        )
+        shortcuts.add_shortcut(
+            Gtk.Shortcut.new(
+                Gtk.ShortcutTrigger.parse_string("Escape"),
+                Gtk.CallbackAction.new(lambda *_: self.close() or True),
+            )
+        )
         self.add_controller(shortcuts)
 
         self._set_busy(True)
@@ -237,19 +310,26 @@ class EditorWindow(Gtk.Window):
             shown = pixbuf
             if max(width, height) > DISPLAY_LIMIT:
                 factor = DISPLAY_LIMIT / max(width, height)
-                shown = pixbuf.scale_simple(max(1, round(width * factor)), max(1, round(height * factor)),
-                                            GdkPixbuf.InterpType.BILINEAR)
+                shown = pixbuf.scale_simple(
+                    max(1, round(width * factor)),
+                    max(1, round(height * factor)),
+                    GdkPixbuf.InterpType.BILINEAR,
+                )
             GLib.idle_add(self._loaded, pixbuf, shown)
         except (GLib.Error, OSError) as error:
             GLib.idle_add(self._failed, str(error))
 
     def _loaded(self, pixbuf: GdkPixbuf.Pixbuf, shown: GdkPixbuf.Pixbuf) -> None:
         self.pixbuf = pixbuf
-        self.area.set_picture(texture_for(shown), pixbuf.get_width(), pixbuf.get_height())
+        self.area.set_picture(
+            texture_for(shown), pixbuf.get_width(), pixbuf.get_height()
+        )
         self._set_busy(False)
         self.area.grab_focus()
-        self.status.set_text("Drag the rectangle or its handles. Arrows nudge (Shift ×10), "
-                             "scroll or +/− resize, Ctrl+S saves.")
+        self.status.set_text(
+            "Drag the rectangle or its handles. Arrows nudge (Shift ×10), "
+            "scroll or +/− resize, Ctrl+S saves."
+        )
 
     def _failed(self, message: str) -> None:
         self.info.set_text("Could not load the picture.")
@@ -283,7 +363,9 @@ class EditorWindow(Gtk.Window):
         self.info.set_text(f"Crop {w}×{h} of {self.area.size[0]}×{self.area.size[1]}")
         monitor = self._monitor_size()
         if monitor and (w < monitor[0] or h < monitor[1]):
-            self.warning.set_text(f"Smaller than the {monitor[0]}×{monitor[1]} screen: it will be enlarged.")
+            self.warning.set_text(
+                f"Smaller than the {monitor[0]}×{monitor[1]} screen: it will be enlarged."
+            )
         else:
             self.warning.set_text("")
 
@@ -295,7 +377,9 @@ class EditorWindow(Gtk.Window):
             return
         directory = self.destination()
         if not directory.is_dir():
-            self._alert("Destination unavailable", f"Choose an existing directory: {directory}")
+            self._alert(
+                "Destination unavailable", f"Choose an existing directory: {directory}"
+            )
             return
         target = directory / target_name(self.path, writable_types())
         if not target.exists():
@@ -303,8 +387,10 @@ class EditorWindow(Gtk.Window):
             return
         dialog = Gtk.AlertDialog(
             message="A picture with this name already exists",
-            detail=str(target), buttons=["Skip", "Save as new name", "Replace"],
-            cancel_button=0, default_button=1,
+            detail=str(target),
+            buttons=["Skip", "Save as new name", "Replace"],
+            cancel_button=0,
+            default_button=1,
         )
 
         def answered(source: Gtk.AlertDialog, result: Gio.AsyncResult) -> None:
@@ -332,14 +418,20 @@ class EditorWindow(Gtk.Window):
             try:
                 save_crop(self.pixbuf, crop, target)
             except (GLib.Error, OSError, ValueError) as error:
-                GLib.idle_add(self._written, target, False, f"Could not save {target}: {error}")
+                GLib.idle_add(
+                    self._written, target, False, f"Could not save {target}: {error}"
+                )
                 return
             if trash:
                 try:
                     Gio.File.new_for_path(str(self.path)).trash(None)
                 except GLib.Error as error:
-                    GLib.idle_add(self._written, target, False,
-                                  f"Saved {target}, but could not trash the original: {error}")
+                    GLib.idle_add(
+                        self._written,
+                        target,
+                        False,
+                        f"Saved {target}, but could not trash the original: {error}",
+                    )
                     return
             GLib.idle_add(self._written, target, trash or in_place, None)
 
@@ -354,9 +446,14 @@ class EditorWindow(Gtk.Window):
             if not error.startswith("Saved"):
                 return
         else:
-            self.status.set_text(f"Saved {target.name} in {target.parent}"
-                                 + (" and moved the original to the trash." if original_gone and
-                                    target.resolve() != self.path.resolve() else "."))
+            self.status.set_text(
+                f"Saved {target.name} in {target.parent}"
+                + (
+                    " and moved the original to the trash."
+                    if original_gone and target.resolve() != self.path.resolve()
+                    else "."
+                )
+            )
         if original_gone:
             self.original_gone = True
             self.trash.set_active(False)

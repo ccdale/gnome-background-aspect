@@ -19,4 +19,10 @@ build-backend = "hatchling.build"
 [dependency-groups]
 dev = [
     "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.7",
 ]
+
+[tool.coverage.run]
+source = ["gnomebackground_aspect"]
+branch = true

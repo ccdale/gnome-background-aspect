@@ -7,10 +7,19 @@ import gi
 gi.require_version("GdkPixbuf", "2.0")
 from gi.repository import GdkPixbuf
 
-from gnomebackground_aspect.images import inspect, load_full, numbered, pictures_in, save_crop, target_name
+from gnomebackground_aspect.images import (
+    inspect,
+    load_full,
+    numbered,
+    pictures_in,
+    save_crop,
+    target_name,
+)
 
 
-def make_picture(path: Path, width: int, height: int, kind: str = "png") -> GdkPixbuf.Pixbuf:
+def make_picture(
+    path: Path, width: int, height: int, kind: str = "png"
+) -> GdkPixbuf.Pixbuf:
     pixbuf = GdkPixbuf.Pixbuf.new(GdkPixbuf.Colorspace.RGB, False, 8, width, height)
     pixbuf.fill(0x204080FF)
     pixbuf.savev(str(path), kind, [], [])
@@ -22,7 +31,13 @@ def add_orientation(jpeg: Path, orientation: int) -> None:
     tiff += struct.pack(">HHIHH", 0x0112, 3, 1, orientation, 0) + struct.pack(">I", 0)
     payload = b"Exif\x00\x00" + tiff
     data = jpeg.read_bytes()
-    jpeg.write_bytes(data[:2] + b"\xff\xe1" + struct.pack(">H", len(payload) + 2) + payload + data[2:])
+    jpeg.write_bytes(
+        data[:2]
+        + b"\xff\xe1"
+        + struct.pack(">H", len(payload) + 2)
+        + payload
+        + data[2:]
+    )
 
 
 def test_pictures_in_filters_and_sorts(tmp_path: Path) -> None:

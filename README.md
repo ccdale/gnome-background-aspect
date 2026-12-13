@@ -81,8 +81,20 @@ the file. Restart the app after changing it.
 ## Development
 
 ```sh
+uv run ruff format --check .
 uv run pytest
 ```
+
+Pushes run these checks in an Arch Linux container with a virtual display.
+
+For branch coverage and an HTML report at `htmlcov/index.html`:
+
+```sh
+uv run pytest --cov --cov-report=term-missing --cov-report=html
+```
+
+Coverage measures the application package, excluding installer scripts and
+tests.
 
 ## License
 

@@ -1,0 +1,39 @@
+name: Tests
+
+on: push
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: Install system dependencies
+        run: >-
+          pacman -Syu --noconfirm --needed base-devel git python uv gtk4
+          glib2-devel gobject-introspection cairo pkgconf xorg-server-xvfb
+          xorg-xauth dbus desktop-file-utils
+
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Create test user
+        run: |
+          useradd --create-home ci
+          chown -R ci:ci "$GITHUB_WORKSPACE"
+          install -d -o ci -g ci -m 700 /tmp/ci-runtime
+
+      - name: Install Python dependencies
+        run: runuser -u ci -- env HOME=/home/ci XDG_RUNTIME_DIR=/tmp/ci-runtime uv sync --locked
+
+      - name: Check formatting
+        run: runuser -u ci -- env HOME=/home/ci XDG_RUNTIME_DIR=/tmp/ci-runtime uv run --locked ruff format --check .
+
+      - name: Run tests
+        run: >-
+          runuser -u ci -- env HOME=/home/ci XDG_RUNTIME_DIR=/tmp/ci-runtime
+          GDK_BACKEND=x11 GSK_RENDERER=cairo xvfb-run -a dbus-run-session --
+          uv run --locked pytest

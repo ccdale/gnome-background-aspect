@@ -9,8 +9,15 @@ gi.require_version("GdkPixbuf", "2.0")
 from gi.repository import GdkPixbuf
 
 EXTENSIONS = {".jpg", ".jpeg", ".png", ".gif", ".bmp", ".tif", ".tiff", ".webp"}
-SAVE_TYPES = {".jpg": "jpeg", ".jpeg": "jpeg", ".png": "png", ".tif": "tiff",
-              ".tiff": "tiff", ".bmp": "bmp", ".webp": "webp"}
+SAVE_TYPES = {
+    ".jpg": "jpeg",
+    ".jpeg": "jpeg",
+    ".png": "png",
+    ".tif": "tiff",
+    ".tiff": "tiff",
+    ".bmp": "bmp",
+    ".webp": "webp",
+}
 SAVE_OPTIONS = {"jpeg": {"quality": "95"}}
 THUMBNAIL_SIZE = (160, 120)
 
@@ -26,8 +33,11 @@ class Picture:
 def pictures_in(directory: Path) -> list[Path]:
     with os.scandir(directory) as entries:
         return sorted(
-            (Path(entry.path) for entry in entries
-             if Path(entry.name).suffix.lower() in EXTENSIONS and entry.is_file()),
+            (
+                Path(entry.path)
+                for entry in entries
+                if Path(entry.name).suffix.lower() in EXTENSIONS and entry.is_file()
+            ),
             key=lambda path: path.name.casefold(),
         )
 
@@ -55,7 +65,9 @@ def load_full(path: Path) -> GdkPixbuf.Pixbuf:
 
 
 def writable_types() -> set[str]:
-    return {fmt.get_name() for fmt in GdkPixbuf.Pixbuf.get_formats() if fmt.is_writable()}
+    return {
+        fmt.get_name() for fmt in GdkPixbuf.Pixbuf.get_formats() if fmt.is_writable()
+    }
 
 
 def target_name(source: Path, writable: set[str]) -> str:
@@ -72,7 +84,9 @@ def numbered(target: Path) -> Path:
     raise FileExistsError(f"No free name for {target}")
 
 
-def save_crop(pixbuf: GdkPixbuf.Pixbuf, rect: tuple[int, int, int, int], target: Path) -> None:
+def save_crop(
+    pixbuf: GdkPixbuf.Pixbuf, rect: tuple[int, int, int, int], target: Path
+) -> None:
     """Save a region of ``pixbuf`` to ``target``, replacing it atomically."""
     kind = SAVE_TYPES.get(target.suffix.lower())
     if kind is None:

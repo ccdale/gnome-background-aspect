@@ -14,7 +14,9 @@ gi.require_version("GioUnix", "2.0")
 
 
 ROOT = Path(__file__).resolve().parents[1]
-spec = importlib.util.spec_from_file_location("install_desktop", ROOT / "scripts/install_desktop.py")
+spec = importlib.util.spec_from_file_location(
+    "install_desktop", ROOT / "scripts/install_desktop.py"
+)
 assert spec is not None and spec.loader is not None
 installer = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(installer)
@@ -48,7 +50,12 @@ def test_desktop_entry_launches_with_exact_paths(tmp_path: Path, monkeypatch) ->
     while not output.exists() and time.monotonic() < deadline:
         time.sleep(0.01)
     assert json.loads(output.read_text()) == [
-        "run", "--locked", "--no-sync", "--project", str(project), "gnomebackground-aspect"
+        "run",
+        "--locked",
+        "--no-sync",
+        "--project",
+        str(project),
+        "gnomebackground-aspect",
     ]
 
 

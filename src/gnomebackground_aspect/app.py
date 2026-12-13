@@ -37,20 +37,34 @@ class AspectWindow(Gtk.ApplicationWindow):
         self.counts = {"total": 0, "checked": 0, "off": 0, "failed": 0}
         self.connect("close-request", self._close)
 
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin_top=12,
-                      margin_bottom=12, margin_start=12, margin_end=12)
+        box = Gtk.Box(
+            orientation=Gtk.Orientation.VERTICAL,
+            spacing=12,
+            margin_top=12,
+            margin_bottom=12,
+            margin_start=12,
+            margin_end=12,
+        )
         self.set_child(box)
 
-        self.source_label = Gtk.Label(xalign=0, hexpand=True, ellipsize=Pango.EllipsizeMode.MIDDLE)
-        self.destination_label = Gtk.Label(xalign=0, hexpand=True, ellipsize=Pango.EllipsizeMode.MIDDLE)
+        self.source_label = Gtk.Label(
+            xalign=0, hexpand=True, ellipsize=Pango.EllipsizeMode.MIDDLE
+        )
+        self.destination_label = Gtk.Label(
+            xalign=0, hexpand=True, ellipsize=Pango.EllipsizeMode.MIDDLE
+        )
         source_button = Gtk.Button(label="Choose source…")
         source_button.connect("clicked", lambda _: self._choose_directory(True))
         destination_button = Gtk.Button(label="Choose destination…")
         destination_button.connect("clicked", lambda _: self._choose_directory(False))
-        rescan = Gtk.Button(icon_name="view-refresh-symbolic", tooltip_text="Rescan source")
+        rescan = Gtk.Button(
+            icon_name="view-refresh-symbolic", tooltip_text="Rescan source"
+        )
         rescan.connect("clicked", lambda _: self._scan())
-        for button, label, extra in ((source_button, self.source_label, rescan),
-                                     (destination_button, self.destination_label, None)):
+        for button, label, extra in (
+            (source_button, self.source_label, rescan),
+            (destination_button, self.destination_label, None),
+        ):
             row = Gtk.Box(spacing=8)
             row.append(button)
             row.append(label)
@@ -59,12 +73,21 @@ class AspectWindow(Gtk.ApplicationWindow):
             box.append(row)
 
         self.flow = Gtk.FlowBox(
-            selection_mode=Gtk.SelectionMode.NONE, activate_on_single_click=True, homogeneous=True,
-            min_children_per_line=1, max_children_per_line=12, row_spacing=8, column_spacing=8,
+            selection_mode=Gtk.SelectionMode.NONE,
+            activate_on_single_click=True,
+            homogeneous=True,
+            min_children_per_line=1,
+            max_children_per_line=12,
+            row_spacing=8,
+            column_spacing=8,
             valign=Gtk.Align.START,
         )
-        self.flow.set_sort_func(lambda a, b: (a.sort_key > b.sort_key) - (a.sort_key < b.sort_key))
-        self.flow.connect("child-activated", lambda _flow, child: self._open(child.picture_path))
+        self.flow.set_sort_func(
+            lambda a, b: (a.sort_key > b.sort_key) - (a.sort_key < b.sort_key)
+        )
+        self.flow.connect(
+            "child-activated", lambda _flow, child: self._open(child.picture_path)
+        )
         scroll = Gtk.ScrolledWindow(vexpand=True)
         scroll.set_child(self.flow)
         box.append(scroll)
@@ -84,7 +107,11 @@ class AspectWindow(Gtk.ApplicationWindow):
         self.destination_label.set_text(str(self.destination))
 
     def _choose_directory(self, source: bool) -> None:
-        dialog = Gtk.FileDialog(title="Choose source directory" if source else "Choose destination directory")
+        dialog = Gtk.FileDialog(
+            title="Choose source directory"
+            if source
+            else "Choose destination directory"
+        )
         current = self.source if source else self.destination
         if current.is_dir():
             dialog.set_initial_folder(Gio.File.new_for_path(str(current)))
@@ -139,8 +166,9 @@ class AspectWindow(Gtk.ApplicationWindow):
         for path in paths:
             future = self.executor.submit(inspect, path)
             future.add_done_callback(
-                lambda result, name=path, version=generation:
-                    GLib.idle_add(self._inspected, result, name, version)
+                lambda result, name=path, version=generation: GLib.idle_add(
+                    self._inspected, result, name, version
+                )
             )
 
     def _inspected(self, future, path: Path, generation: int) -> None:
@@ -153,7 +181,12 @@ class AspectWindow(Gtk.ApplicationWindow):
             LOG.warning("Could not read %s: %s", path, error)
             self.counts["failed"] += 1
         else:
-            if is_off_ratio(picture.width, picture.height, self.settings.ratio, self.settings.tolerance):
+            if is_off_ratio(
+                picture.width,
+                picture.height,
+                self.settings.ratio,
+                self.settings.tolerance,
+            ):
                 self.counts["off"] += 1
                 self._add(picture)
         self._update_status()
@@ -161,10 +194,18 @@ class AspectWindow(Gtk.ApplicationWindow):
     def _add(self, picture: Picture) -> None:
         image = Gtk.Image.new_from_paintable(texture_for(picture.thumbnail))
         image.set_pixel_size(128)
-        name = Gtk.Label(label=picture.path.name, ellipsize=Pango.EllipsizeMode.MIDDLE, max_width_chars=20)
-        size = Gtk.Label(label=f"{picture.width}×{picture.height}  ({picture.width / picture.height:.2f})",
-                         css_classes=["dim-label", "caption"])
-        badge = Gtk.Label(label="✓ cropped", css_classes=["success", "caption"], visible=False)
+        name = Gtk.Label(
+            label=picture.path.name,
+            ellipsize=Pango.EllipsizeMode.MIDDLE,
+            max_width_chars=20,
+        )
+        size = Gtk.Label(
+            label=f"{picture.width}×{picture.height}  ({picture.width / picture.height:.2f})",
+            css_classes=["dim-label", "caption"],
+        )
+        badge = Gtk.Label(
+            label="✓ cropped", css_classes=["success", "caption"], visible=False
+        )
         content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         content.set_size_request(160, 175)
         for widget in (image, name, size, badge):
@@ -179,7 +220,9 @@ class AspectWindow(Gtk.ApplicationWindow):
     def _open(self, path: Path) -> None:
         editor = self.editors.get(path)
         if editor is None:
-            editor = EditorWindow(self, path, self.settings.ratio, lambda: self.destination, self._saved)
+            editor = EditorWindow(
+                self, path, self.settings.ratio, lambda: self.destination, self._saved
+            )
             editor.connect("destroy", lambda _: self.editors.pop(path, None))
             self.editors[path] = editor
         editor.present()
@@ -199,8 +242,13 @@ class AspectWindow(Gtk.ApplicationWindow):
             child.badge.set_visible(True)
 
     def _close(self, _window: Gtk.Window) -> bool:
-        if any(editor.busy and editor.pixbuf is not None for editor in self.editors.values()):
-            self._alert("Save in progress", "Wait for the save to finish before closing.")
+        if any(
+            editor.busy and editor.pixbuf is not None
+            for editor in self.editors.values()
+        ):
+            self._alert(
+                "Save in progress", "Wait for the save to finish before closing."
+            )
             return True
         self.generation += 1
         self.executor.shutdown(wait=False, cancel_futures=True)
