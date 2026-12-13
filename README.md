@@ -11,7 +11,7 @@ of its subdirectories).
 - Linux with GTK 4 (4.10 or later), GObject Introspection, Cairo and their
   development files
 - `pkg-config`, a C compiler and Python development headers, to build PyGObject
-- Python 3.14 and [uv](https://docs.astral.sh/uv/)
+- Python 3.13 or newer and [uv](https://docs.astral.sh/uv/)
 - A graphical desktop session
 
 `pkg-config --modversion gtk4 girepository-2.0 cairo` should succeed before
@@ -85,7 +85,9 @@ uv run ruff format --check .
 uv run pytest
 ```
 
-Pushes run these checks in an Arch Linux container with a virtual display.
+Pushes run these checks with Python 3.13 and 3.14 in an Arch Linux container
+with a virtual display. The checkout defaults to Python 3.14; use
+`uv run --python 3.13 pytest` to test with Python 3.13.
 
 For branch coverage and an HTML report at `htmlcov/index.html`:
 

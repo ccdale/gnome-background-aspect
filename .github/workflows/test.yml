@@ -9,6 +9,10 @@ jobs:
   test:
     runs-on: ubuntu-latest
     container: archlinux:latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.13", "3.14"]
     steps:
       - name: Install system dependencies
         run: >-
@@ -27,13 +31,13 @@ jobs:
           install -d -o ci -g ci -m 700 /tmp/ci-runtime
 
       - name: Install Python dependencies
-        run: runuser -u ci -- env HOME=/home/ci XDG_RUNTIME_DIR=/tmp/ci-runtime uv sync --locked
+        run: runuser -u ci -- env HOME=/home/ci XDG_RUNTIME_DIR=/tmp/ci-runtime uv sync --locked --python "${{ matrix.python }}"
 
       - name: Check formatting
-        run: runuser -u ci -- env HOME=/home/ci XDG_RUNTIME_DIR=/tmp/ci-runtime uv run --locked ruff format --check .
+        run: runuser -u ci -- env HOME=/home/ci XDG_RUNTIME_DIR=/tmp/ci-runtime uv run --locked --python "${{ matrix.python }}" ruff format --check .
 
       - name: Run tests
         run: >-
           runuser -u ci -- env HOME=/home/ci XDG_RUNTIME_DIR=/tmp/ci-runtime
           GDK_BACKEND=x11 GSK_RENDERER=cairo xvfb-run -a dbus-run-session --
-          uv run --locked pytest
+          uv run --locked --python "${{ matrix.python }}" pytest

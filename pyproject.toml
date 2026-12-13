@@ -3,7 +3,7 @@ name = "gnomebackground-aspect"
 version = "0.1.0"
 description = "Crop pictures to the wallpaper aspect ratio for a GNOME slideshow"
 readme = "README.md"
-requires-python = ">=3.14"
+requires-python = ">=3.13"
 license = "GPL-3.0-or-later"
 dependencies = [
     "pygobject>=3.50",
