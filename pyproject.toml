@@ -1,6 +1,6 @@
 [project]
 name = "gnomebackground-aspect"
-version = "0.1.0"
+version = "1.0"
 description = "Crop pictures to the wallpaper aspect ratio for a GNOME slideshow"
 readme = "README.md"
 requires-python = ">=3.13"
